@@ -70,6 +70,7 @@ CONST PARTITION_SCHEME GuidPartitionTableDriver =
 static STATUS API GuidPartitionTableDriverPrepare(OUT VOID **Self, IN CONST DRIVER_CONFIGURATION *Configuration)
 {
     STATUS Status = E_OK;
+    STATUS FreeStatus = E_OK;
     GUID_PARTITION_TABLE *Table = NULL_PTR;
 
     if ((NULL_PTR == Self) || (NULL_PTR == Configuration))
@@ -88,6 +89,7 @@ static STATUS API GuidPartitionTableDriverPrepare(OUT VOID **Self, IN CONST DRIV
     if
     (
         (NULL_PTR == Configuration->CommonServices->MemoryAllocate) ||
+        (NULL_PTR == Configuration->CommonServices->MemoryFree) ||
         (NULL_PTR == Configuration->CommonServices->MemorySet) ||
         (NULL_PTR == Configuration->CommonServices->MemoryCopy)
     )
@@ -130,5 +132,14 @@ static STATUS API GuidPartitionTableDriverPrepare(OUT VOID **Self, IN CONST DRIV
     *Self = Table;
 
 Cleanup:
+    if ((E_OK != Status) && (NULL_PTR != Table))
+    {
+        FreeStatus = Configuration->CommonServices->MemoryFree(&Configuration->Context, (VOID **)&Table);
+        if (E_OK != FreeStatus)
+        {
+            GUID_PARTITION_TABLE_LOG_ERROR(Configuration, u"DriverPrepare: freeing the table failed with status %x", FreeStatus);
+        }
+    }
+
     return Status;
 }
